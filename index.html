@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Relógio Dinâmico</title>
+    <link rel="shortcut icon" href="favico.jpg" type="image/x-icon">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        --led-color: #ff8c42;
+        --led-glow: rgba(255, 140, 66, 0.6);
+        --accent: #ffb347;
+        --glass-bg: rgba(10, 5, 0, 0.45);
+        --glass-border: rgba(255, 140, 66, 0.25);
+        --text-primary: #fff5ee;
+        --text-secondary: rgba(255, 245, 238, 0.65);
+        --overlay: rgba(0, 0, 0, 0.42);
+        --btn-bg: rgba(255, 140, 66, 0.18);
+        --btn-border: rgba(255, 140, 66, 0.5);
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        font-family: "Rajdhani", sans-serif;
+      }
+
+      #bg {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        transition:
+          background-image 1s ease,
+          filter 1s ease;
+      }
+
+      #overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        background: var(--overlay);
+        transition: background 1.2s ease;
+      }
+
+      #app {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+      }
+
+      .dashboard {
+        background: var(--glass-bg);
+        border: 1px solid var(--glass-border);
+        backdrop-filter: blur(18px) saturate(160%);
+        -webkit-backdrop-filter: blur(18px) saturate(160%);
+        border-radius: 24px;
+        padding: clamp(2rem, 5vw, 3.5rem) clamp(2.5rem, 7vw, 5rem);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0;
+        min-width: min(520px, 92vw);
+        max-width: 680px;
+        width: 100%;
+        box-shadow:
+          0 8px 48px rgba(0, 0, 0, 0.55),
+          0 0 0 1px var(--glass-border),
+          inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        transition:
+          border-color 1s ease,
+          box-shadow 1s ease,
+          background 1s ease;
+        animation: dashboardIn 0.9s cubic-bezier(0.22, 0.9, 0.36, 1) both;
+      }
+
+      @keyframes dashboardIn {
+        from {
+          opacity: 0;
+          transform: translateY(28px) scale(0.97);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      .divider {
+        width: 100%;
+        height: 1px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--led-color),
+          transparent
+        );
+        margin: 1.4rem 0;
+        opacity: 0.5;
+        transition: background 1s ease;
+      }
+
+      header {
+        text-align: center;
+        width: 100%;
+      }
+
+      #ano {
+        display: block;
+        font-family: "Orbitron", monospace;
+        font-size: clamp(0.7rem, 1.5vw, 0.88rem);
+        font-weight: 400;
+        letter-spacing: 0.35em;
+        color: var(--led-color);
+        text-transform: uppercase;
+        margin-bottom: 0.55rem;
+        opacity: 0.85;
+        transition: color 1s ease;
+      }
+
+      #data {
+        display: block;
+        font-family: "Rajdhani", sans-serif;
+        font-size: clamp(1.1rem, 3vw, 1.6rem);
+        font-weight: 600;
+        color: var(--text-primary);
+        letter-spacing: 0.05em;
+        transition: color 1s ease;
+      }
+
+      #dia-semana {
+        display: block;
+        font-family: "Rajdhani", sans-serif;
+        font-size: clamp(0.75rem, 1.8vw, 0.95rem);
+        font-weight: 300;
+        color: var(--text-secondary);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        margin-top: 0.3rem;
+        transition: color 1s ease;
+      }
+
+      main {
+        text-align: center;
+        width: 100%;
+      }
+
+      #horas {
+        display: block;
+        font-family: "Orbitron", monospace;
+        font-size: clamp(4rem, 16vw, 9rem);
+        font-weight: 900;
+        line-height: 1;
+        letter-spacing: 0.04em;
+        color: var(--led-color);
+        text-shadow:
+          0 0 8px var(--led-color),
+          0 0 20px var(--led-glow),
+          0 0 50px var(--led-glow),
+          0 0 90px var(--led-glow);
+        transition:
+          color 1s ease,
+          text-shadow 1s ease;
+        animation: ledPulse 2.4s ease-in-out infinite alternate;
+      }
+
+      @keyframes ledPulse {
+        from {
+          text-shadow:
+            0 0 6px var(--led-color),
+            0 0 16px var(--led-glow),
+            0 0 38px var(--led-glow),
+            0 0 70px var(--led-glow);
+        }
+        to {
+          text-shadow:
+            0 0 10px var(--led-color),
+            0 0 28px var(--led-glow),
+            0 0 70px var(--led-glow),
+            0 0 120px var(--led-glow);
+        }
+      }
+
+      #segundos {
+        display: block;
+        font-family: "Orbitron", monospace;
+        font-size: clamp(1rem, 3vw, 1.7rem);
+        font-weight: 400;
+        letter-spacing: 0.25em;
+        color: var(--accent);
+        opacity: 0.7;
+        margin-top: 0.3rem;
+        transition: color 1s ease;
+      }
+
+      footer {
+        text-align: center;
+        width: 100%;
+      }
+
+      #frase {
+        font-family: "Rajdhani", sans-serif;
+        font-size: clamp(0.85rem, 2vw, 1.1rem);
+        font-weight: 400;
+        font-style: italic;
+        color: var(--text-secondary);
+        line-height: 1.6;
+        max-width: 480px;
+        margin: 0 auto;
+        transition:
+          color 1s ease,
+          opacity 0.6s ease;
+        opacity: 1;
+      }
+
+      #tema-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        font-family: "Orbitron", monospace;
+        font-size: 0.65rem;
+        font-weight: 700;
+        letter-spacing: 0.25em;
+        text-transform: uppercase;
+        color: var(--led-color);
+        border: 1px solid var(--btn-border);
+        background: var(--btn-bg);
+        border-radius: 100px;
+        padding: 0.35rem 1rem;
+        margin-bottom: 1.2rem;
+        transition:
+          color 1s ease,
+          border-color 1s ease,
+          background 1s ease;
+      }
+
+      #tema-tag .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--led-color);
+        box-shadow: 0 0 6px var(--led-color);
+        animation: blink 1.2s ease-in-out infinite;
+        transition:
+          background 1s ease,
+          box-shadow 1s ease;
+      }
+
+      @keyframes blink {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.3;
+        }
+      }
+
+      #ctrl {
+        position: fixed;
+        bottom: 1.5rem;
+        right: 1.5rem;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0.5rem;
+      }
+
+      #ctrl-label {
+        font-family: "Rajdhani", sans-serif;
+        font-size: 0.65rem;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.35);
+        text-align: right;
+      }
+
+      #ctrl-btns {
+        display: flex;
+        gap: 0.4rem;
+      }
+
+      .ctrl-btn {
+        font-family: "Orbitron", monospace;
+        font-size: 0.6rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        padding: 0.4rem 0.75rem;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: rgba(255, 255, 255, 0.08);
+        color: rgba(255, 255, 255, 0.55);
+        cursor: pointer;
+        transition: all 0.25s ease;
+        backdrop-filter: blur(8px);
+      }
+
+      .ctrl-btn:hover {
+        background: rgba(255, 255, 255, 0.18);
+        color: #fff;
+        border-color: rgba(255, 255, 255, 0.4);
+        transform: translateY(-1px);
+      }
+
+      .ctrl-btn.active {
+        color: var(--led-color);
+        border-color: var(--led-color);
+        background: var(--btn-bg);
+        box-shadow: 0 0 10px var(--led-glow);
+      }
+
+      @media (max-width: 480px) {
+        .dashboard {
+          padding: 1.8rem 1.4rem;
+          border-radius: 18px;
+        }
+        #horas {
+          font-size: clamp(3.5rem, 20vw, 5.5rem);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="bg"></div>
+    <div id="overlay"></div>
+
+    <div id="app">
+      <div class="dashboard">
+        <div id="tema-tag">
+          <span class="dot"></span>
+          <span id="tema-nome">Carregando...</span>
+        </div>
+
+        <header>
+          <span id="ano"></span>
+          <span id="data"></span>
+          <span id="dia-semana"></span>
+        </header>
+
+        <div class="divider"></div>
+
+        <main>
+          <span id="horas">00:00</span>
+          <span id="segundos">00 seg</span>
+        </main>
+
+        <div class="divider"></div>
+
+        <footer>
+          <p id="frase"></p>
+        </footer>
+      </div>
+    </div>
+
+    <div id="ctrl">
+      <span id="ctrl-label">⚙ Modo de teste</span>
+      <div id="ctrl-btns">
+        <button class="ctrl-btn" onclick="setTemaManual(0)">🌅 Manhã</button>
+        <button class="ctrl-btn" onclick="setTemaManual(1)">🌆 Tarde</button>
+        <button class="ctrl-btn" onclick="setTemaManual(2)">🌌 Noite</button>
+        <button class="ctrl-btn" onclick="setTemaManual(-1)">🔄 Auto</button>
+      </div>
+    </div>
+
+    <script>
+      const TEMAS = [
+        {
+          id: 0,
+          nome: "Despertar · Manhã",
+          bg: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1920&q=85&auto=format&fit=crop",
+          ledColor: "#ff9a3c",
+          ledGlow: "rgba(255,154,60,0.55)",
+          accent: "#ffd580",
+          glassBg: "rgba(8,4,0,0.44)",
+          glassBorder: "rgba(255,154,60,0.28)",
+          textPrimary: "#fff8f0",
+          textSecondary: "rgba(255,245,230,0.62)",
+          overlay: "rgba(0,0,0,0.38)",
+          btnBg: "rgba(255,154,60,0.16)",
+          btnBorder: "rgba(255,154,60,0.48)",
+          frase:
+            '"O sucesso é a soma de pequenos esforços repetidos dia após dia. Bom dia!"',
+        },
+        {
+          id: 1,
+          nome: "Foco Total · Tarde",
+          bg: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1920&q=85&auto=format&fit=crop",
+          ledColor: "#00d4ff",
+          ledGlow: "rgba(0,212,255,0.5)",
+          accent: "#80ffea",
+          glassBg: "rgba(0,8,18,0.5)",
+          glassBorder: "rgba(0,212,255,0.25)",
+          textPrimary: "#e8f8ff",
+          textSecondary: "rgba(200,240,255,0.6)",
+          overlay: "rgba(0,0,0,0.45)",
+          btnBg: "rgba(0,212,255,0.14)",
+          btnBorder: "rgba(0,212,255,0.45)",
+          frase:
+            '"Não sabendo que era impossível, ele foi lá e fez. Continue firme na sua jornada."',
+        },
+        {
+          id: 2,
+          nome: "Cyber-Night · Noite",
+          bg: "https://images.unsplash.com/photo-1486325212027-8081e485255e?w=1920&q=80&auto=format&fit=crop",
+          ledColor: "#c77dff",
+          ledGlow: "rgba(199,125,255,0.55)",
+          accent: "#e0aaff",
+          glassBg: "rgba(4,0,16,0.52)",
+          glassBorder: "rgba(199,125,255,0.22)",
+          textPrimary: "#f5eeff",
+          textSecondary: "rgba(230,210,255,0.58)",
+          overlay: "rgba(0,0,0,0.5)",
+          btnBg: "rgba(199,125,255,0.14)",
+          btnBorder: "rgba(199,125,255,0.42)",
+          frase:
+            '"A melhor maneira de prever o futuro é criá-lo. Descanse a mente, mas nunca desista dos seus sonhos."',
+        },
+      ];
+
+      let temaForcado = -1;
+      let temaAtualId = -1;
+
+      function getTemaAutoId(hora) {
+        if (hora >= 6 && hora < 12) return 0;
+        if (hora >= 12 && hora < 18) return 1;
+        return 2;
+      }
+
+      function aplicarTema(t) {
+        if (t.id === temaAtualId) return;
+        temaAtualId = t.id;
+
+        const root = document.documentElement;
+        root.style.setProperty("--led-color", t.ledColor);
+        root.style.setProperty("--led-glow", t.ledGlow);
+        root.style.setProperty("--accent", t.accent);
+        root.style.setProperty("--glass-bg", t.glassBg);
+        root.style.setProperty("--glass-border", t.glassBorder);
+        root.style.setProperty("--text-primary", t.textPrimary);
+        root.style.setProperty("--text-secondary", t.textSecondary);
+        root.style.setProperty("--overlay", t.overlay);
+        root.style.setProperty("--btn-bg", t.btnBg);
+        root.style.setProperty("--btn-border", t.btnBorder);
+
+        document.getElementById("bg").style.backgroundImage = `url('${t.bg}')`;
+
+        const fraseEl = document.getElementById("frase");
+        fraseEl.style.opacity = "0";
+        setTimeout(() => {
+          fraseEl.textContent = t.frase;
+          fraseEl.style.opacity = "1";
+        }, 350);
+
+        document.getElementById("tema-nome").textContent = t.nome;
+
+        document.querySelectorAll(".ctrl-btn").forEach((btn, i) => {
+          btn.classList.toggle("active", i === t.id);
+        });
+      }
+
+      function setTemaManual(id) {
+        temaForcado = id;
+        temaAtualId = -1;
+
+        const btns = document.querySelectorAll(".ctrl-btn");
+        btns.forEach((b) => b.classList.remove("active"));
+        if (id === -1) btns[3].classList.add("active");
+        if (id !== -1) aplicarTema(TEMAS[id]);
+      }
+
+      function tick() {
+        const agora = new Date();
+
+        const hh = String(agora.getHours()).padStart(2, "0");
+        const mm = String(agora.getMinutes()).padStart(2, "0");
+        const ss = String(agora.getSeconds()).padStart(2, "0");
+
+        document.getElementById("horas").textContent = `${hh}:${mm}`;
+        document.getElementById("segundos").textContent = `${ss} seg`;
+
+        document.getElementById("ano").textContent =
+          `— ${agora.getFullYear()} —`;
+
+        document.getElementById("data").textContent = agora.toLocaleDateString(
+          "pt-BR",
+          {
+            day: "2-digit",
+            month: "long",
+          },
+        );
+
+        document.getElementById("dia-semana").textContent =
+          agora.toLocaleDateString("pt-BR", {
+            weekday: "long",
+          });
+
+        const idTema =
+          temaForcado !== -1 ? temaForcado : getTemaAutoId(agora.getHours());
+
+        aplicarTema(TEMAS[idTema]);
+      }
+
+      tick();
+      setInterval(tick, 1000);
+    </script>
+  </body>
+</html>
